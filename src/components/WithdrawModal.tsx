@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Wallet, Loader2, CheckCircle2, X } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase';
 
 interface WithdrawModalProps {
   balance: number;
@@ -31,7 +31,7 @@ export default function WithdrawModal({ balance, onClose, onSuccess }: WithdrawM
     }
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.from('withdrawals').insert({
+    const { error: err } = await getSupabaseClient().from('withdrawals').insert({
       amount_usdt: value,
       wallet_address: wallet.trim(),
     });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase';
 
 interface ActivityItem {
   id: string;
@@ -12,7 +12,7 @@ export default function ActivityTicker({ refreshKey }: { refreshKey: number }) {
   const [items, setItems] = useState<ActivityItem[]>([]);
 
   useEffect(() => {
-    supabase
+    getSupabaseClient()
       .from('activity')
       .select('id, display_name, prize_label, prize_value_usdt')
       .order('created_at', { ascending: false })

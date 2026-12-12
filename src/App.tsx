@@ -33,7 +33,7 @@ import {
   SIGNUP_BONUS_USDT,
   type Player,
 } from './lib/player';
-import { supabase } from './lib/supabase';
+import { getSupabaseClient, getSupabaseConfigError } from './lib/supabase';
 import type { Prize } from './lib/wheel';
 
 const FOLD_IMG =
@@ -43,7 +43,7 @@ const IPHONE_IMG =
 
 export default function App() {
   const [player, setPlayer] = useState<Player | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(() => getSupabaseConfigError());
   const [result, setResult] = useState<Prize | null>(null);
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [tickerKey, setTickerKey] = useState(0);
@@ -55,6 +55,7 @@ export default function App() {
   const [showWelcome, setShowWelcome] = useState(false);
 
   useEffect(() => {
+    if (getSupabaseConfigError()) return;
     storeReferrerFromUrl();
     ensurePlayer()
       .then((p) => {
@@ -62,7 +63,9 @@ export default function App() {
         setName(getDisplayName());
         if (isNewPlayer()) setShowWelcome(true);
       })
-      .catch(() => setLoadError(true));
+      .catch((error: unknown) => {
+        setLoadError(error instanceof Error ? error.message : 'Could not load the game. Please try again later.');
+      });
   }, []);
 
   useEffect(() => {
@@ -106,10 +109,10 @@ export default function App() {
       if (freeAvailable) updates.last_free_spin_at = new Date().toISOString();
       if (usedBonusSpin) updates.bonus_spins = player.bonus_spins - 1;
 
-      const { error } = await supabase.from('players').update(updates).eq('id', player.id);
+      const { error } = await getSupabaseClient().from('players').update(updates).eq('id', player.id);
       if (error) return;
 
-      await supabase.from('spins').insert({
+      await getSupabaseClient().from('spins').insert({
         prize_key: prize.key,
         prize_label: prize.label,
         prize_type: prize.type,
@@ -117,7 +120,7 @@ export default function App() {
       });
 
       if (freeAvailable) {
-        await supabase.from('activity').insert({
+        await getSupabaseClient().from('activity').insert({
           display_name: getDisplayName(),
           prize_label: prize.label,
           prize_value_usdt: cash,
@@ -134,7 +137,7 @@ export default function App() {
     if (!player) return;
     const updated = { ...player, balance_usdt: Number((player.balance_usdt - amount).toFixed(2)) };
     setPlayer(updated);
-    supabase
+    getSupabaseClient()
       .from('players')
       .update({ balance_usdt: updated.balance_usdt })
       .eq('id', player.id)
@@ -154,7 +157,7 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center p-6">
         <div className="card max-w-md p-8 text-center">
           <p className="text-lg font-semibold text-white">Could not load the game</p>
-          <p className="mt-2 text-slate-400">Please refresh the page to try again.</p>
+          <p className="mt-2 text-slate-400">{loadError}</p>
         </div>
       </div>
     );
