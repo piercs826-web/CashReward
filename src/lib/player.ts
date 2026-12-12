@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { getSupabaseClient } from './supabase';
 
 const STORAGE_KEY = 'usdtcash_player_id';
 const NAME_KEY = 'usdtcash_player_name';
@@ -66,7 +66,7 @@ export async function ensurePlayer(): Promise<Player> {
   const PLAYER_COLUMNS =
     'id, balance_usdt, total_earned_usdt, last_free_spin_at, bonus_spins, referral_count, ref_earnings_usdt, signup_bonus_usdt, display_name';
 
-  const { data: existing, error: readError } = await supabase
+  const { data: existing, error: readError } = await getSupabaseClient()
     .from('players')
     .select(PLAYER_COLUMNS)
     .eq('id', id)
@@ -84,7 +84,7 @@ export async function ensurePlayer(): Promise<Player> {
 
   const isNewPlayer = !getStoredPlayerId();
 
-  const { data: created, error: insertError } = await supabase
+  const { data: created, error: insertError } = await getSupabaseClient()
     .from('players')
     .insert(insert)
     .select(PLAYER_COLUMNS)
@@ -93,7 +93,7 @@ export async function ensurePlayer(): Promise<Player> {
   // A second tab may have created the row first; re-read instead of failing.
   let createdPlayer: Player;
   if (insertError) {
-    const { data: reread, error: rereadError } = await supabase
+    const { data: reread, error: rereadError } = await getSupabaseClient()
       .from('players')
       .select(PLAYER_COLUMNS)
       .eq('id', id)
@@ -120,7 +120,7 @@ export function getReferralLink(player: Player): string {
 }
 
 export async function syncDisplayName(id: string, name: string): Promise<void> {
-  const { error } = await supabase
+  const { error } = await getSupabaseClient()
     .from('players')
     .update({ display_name: name.slice(0, 24) })
     .eq('id', id);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Trophy, Coins, Crown, Users, Medal, RefreshCw } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase';
 
 interface Entry {
   name: string;
@@ -61,7 +61,7 @@ export default function Leaderboard() {
   const load = () => {
     setLoading(true);
     setError(false);
-    supabase
+    getSupabaseClient()
       .rpc('get_leaderboards')
       .then(({ data: result, error: err }) => {
         if (err || !result) {
